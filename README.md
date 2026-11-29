@@ -8,7 +8,7 @@ Every package here is **built from public source code** with the scripts in [`to
 
 | File | Component | In-app identity | Built from | Licence |
 |---|---|---|---|---|
-| `proton-11.0-3-arm64ec-pd.wcp` | Wine (GameNative's `proton-wine`, Proton 11.0-3, ARM64EC + i386, Android/bionic), with a Wine prefix | Proton `11.0-3-arm64ec`, versionCode **101** | [`GameNative/proton-wine`](https://github.com/GameNative/proton-wine) `db338ed221b9bc989641c2d77693d72cc93a2ce7` (branch `proton_11.0-3`) + [`GameNative/ntsync-android`](https://github.com/GameNative/ntsync-android) `v0.2.0` (`56447e0e`); prefix from [`GameNative/bionic-prefix-files`](https://github.com/GameNative/bionic-prefix-files) `450f670a`, cleaned (see below) | LGPL-2.1-or-later (`LICENSES/proton-wine_COPYING.LIB`, `LICENSES/proton-wine_LICENSE`) |
+| `proton-11.0-3-arm64ec-pd.wcp` | Wine (GameNative's `proton-wine`, Proton 11.0-3, ARM64EC + i386, Android/bionic), with a Wine prefix | Proton `11.0-3-arm64ec`, versionCode **101** | [`GameNative/proton-wine`](https://github.com/GameNative/proton-wine) `db338ed221b9bc989641c2d77693d72cc93a2ce7` (branch `proton_11.0-3`) + [`GameNative/ntsync-android`](https://github.com/GameNative/ntsync-android) `v0.2.0` (`56447e0e`); prefix rebuilt from this Wine build over the layout of [`GameNative/bionic-prefix-files`](https://github.com/GameNative/bionic-prefix-files) `450f670a` (see below) | LGPL-2.1-or-later (`LICENSES/proton-wine_COPYING.LIB`, `LICENSES/proton-wine_LICENSE`) |
 | `FEXCore-2611.1-gn-9-pd.wcp` | FEX (x86/x64 → ARM64), `libarm64ecfex.dll`, `libwow64fex.dll`, offline compilers | FEXCore `2611.1-gn`, code **109** | [`FEX-Emu/FEX`](https://github.com/FEX-Emu/FEX) tag `FEX-2611.1` (`4f9c1f1e`) + GameNative patch series [`GameNative/FEX`](https://github.com/GameNative/FEX) branch `gamenative` (`95fb30b8`) | MIT (`LICENSES/FEX_LICENSE`) |
 | `dxvk-2.7.1-gn3-pd.wcp` | DXVK (D3D8–11 → Vulkan), x86-64 + i386 | DXVK `2.7.1-gn3`, code **100** | [`GameNative/dxvk`](https://github.com/GameNative/dxvk) tag `gn-2.7.1-gn3` (`eaa13b8b`) | zlib (`LICENSES/DXVK_LICENSE`) |
 | `vkd3d-proton-3.1-gn1-pd.wcp` | VKD3D-Proton (D3D12 → Vulkan), x86-64 + i386 | VKD3D `3.1-gn1`, code **100** | [`HansKristian-Work/vkd3d-proton`](https://github.com/HansKristian-Work/vkd3d-proton) `v3.1` (`4522cc1a`) + cherry-pick `563eb6ca` → `b80b0824` | LGPL-2.1 (`LICENSES/VKD3D-Proton_LICENSE`) |
@@ -17,13 +17,14 @@ Every package here is **built from public source code** with the scripts in [`to
 
 Checksums: [`SHA256SUMS`](SHA256SUMS). The **versionCodes are the official GameNative ones + 100**, so these install next to GameNative's own downloads instead of clashing with them.
 
-### Wine prefix cleaning
+### Wine prefix
 
-The Proton package includes a default Wine prefix (`prefixPack.txz`). Audited 2026-11-29, it is Wine-generated: Wine builtin and placeholder DLLs/EXEs, registry files and NLS data. Before publishing, [`tools/clean-prefixpack.sh`](tools/clean-prefixpack.sh) removes:
-- `drive_c/windows/notepad.exe`, which is actually the third-party editor AkelPad (Wine's own Notepad ships in the Wine package);
-- 103 macOS `._*` metadata files.
+The Proton package includes a default Wine prefix (`prefixPack.txz`): a skeleton of registry, NLS tables, `.inf` files, a few Wine stub programs and the folder layout (the system DLLs are not in it; the app copies them from the Wine package into each container). It starts from GameNative's prefix and is processed in two steps:
 
-The script fails the build if any other non-Wine program remains.
+1. [`tools/clean-prefixpack.sh`](tools/clean-prefixpack.sh) removes `drive_c/windows/notepad.exe` (actually the third-party editor AkelPad) and 103 macOS `._*` metadata files, and fails if any other non-Wine program remains.
+2. [`tools/rebuild-prefixpack.sh`](tools/rebuild-prefixpack.sh) replaces every file this Wine build also produces with **our copy**: 243 files (all Wine programs and libraries, NLS tables, `.inf` files). It drops the 15 Wine files this build doesn't produce (Win9x VxDs, scanner/camera TWAIN sources, Proton's `sharedgpures.sys`) together with the driver service that loaded `sharedgpures.sys`, and the drive links that pointed at another app.
+
+What remains from the original is output of Wine's own `wineboot`: the three registry files, side-by-side manifests, `win.ini`/`system.ini`, the `etc` network files, 16-bit Wine stubs and an ICC profile name. The prefix has no `.update-timestamp`, so on first start this Wine refreshes it from its own `wine.inf`.
 
 ## For the ProtonDesk app
 
@@ -37,7 +38,8 @@ The scripts are written for Ubuntu 24.04 (WSL2 or native). They're the same scri
 bash tools/wsl-bootstrap.sh            # toolchains: NDK r27d, llvm-mingw, …
 bash tools/build-proton-wine.sh all    # → ~/proton-11.0-3-arm64ec.wcp
 bash tools/clean-prefixpack.sh ~/proton-11.0-3-arm64ec.wcp out/proton.wcp
-bash tools/repack-wcp.sh out/proton.wcp out/proton-11.0-3-arm64ec-pd.wcp 101
+bash tools/rebuild-prefixpack.sh out/proton.wcp out/proton-rebuilt.wcp
+bash tools/repack-wcp.sh out/proton-rebuilt.wcp out/proton-11.0-3-arm64ec-pd.wcp 101
 bash tools/build-fex.sh all            # → ~/fex-out/FEXCore-2611.1-gn-9.wcp
 bash tools/build-dxwrappers.sh all     # → ~/dxwrappers-out/*.wcp
 bash tools/build-turnip.sh all         # → ~/turnip-out/*.zip
