@@ -336,13 +336,13 @@
     ],
     "driver": [
       {
-        "id": "ProtonDesk Turnip Gen8 (Mesa 26.3.0-devel-9c7e022677)",
+        "id": "ProtonDesk Turnip Gen8 Mesa 26.3.0-devel-9c7e022677",
         "name": "protondesk-turnip-gen8-26.3.0-devel-9c7e022677",
         "url": "https://github.com/unreal-ahsan/protondesk-runtime/releases/download/runtime-2026.11.29/protondesk-turnip-gen8-26.3.0-devel-9c7e022677.zip",
         "variant": "bionic"
       },
       {
-        "id": "ProtonDesk Turnip main (Mesa 27.0.0-devel-6faf5977d5)",
+        "id": "ProtonDesk Turnip Main Mesa 27.0.0-devel-6faf5977d5",
         "name": "protondesk-turnip-main-27.0.0-devel-6faf5977d5",
         "url": "https://github.com/unreal-ahsan/protondesk-runtime/releases/download/runtime-2026.11.29/protondesk-turnip-main-27.0.0-devel-6faf5977d5.zip",
         "variant": "bionic"

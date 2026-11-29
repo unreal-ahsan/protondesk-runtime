@@ -9,6 +9,7 @@
 # Usage: bash build-turnip.sh [setup|main|gen8|all]
 set -euo pipefail
 
+HERE="$(cd "$(dirname "$0")" && pwd)"
 TURNIP_CI="$HOME/src/turnip-ci"
 VENV="$HOME/venv-mesa"
 OUT="$HOME/turnip-out"
@@ -39,6 +40,8 @@ build_variant() {
   NDK_VERSION=r28c PACKAGE_VERSION=1 \
   WORKDIR="$HOME/turnip-work" OUT_DIR="$OUT" \
     bash "$TURNIP_CI/build.sh"
+  # protondesk: unique versioned meta.json name = the app's driver id (see set-driver-name.py)
+  python3 "$HERE/set-driver-name.py" "$OUT"/protondesk-turnip-"$name"-*.zip
 }
 
 case "$STEP" in

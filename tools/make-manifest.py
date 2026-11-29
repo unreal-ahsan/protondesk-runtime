@@ -15,8 +15,8 @@ import datetime
 import glob
 import json
 import os
-import re
 import sys
+import zipfile
 
 # category, id, display name, asset file name (Turnip drivers are discovered with --assets)
 OURS = [
@@ -28,16 +28,17 @@ OURS = [
 
 
 def turnip_entries(asset_dir: str):
-    """protondesk-turnip-<variant>-<mesa version>-<commit>.zip -> driver entries."""
+    """protondesk-turnip-*.zip -> driver entries. The id must be the zip's meta.json "name":
+    the app installs a driver into a folder of that name and matches manifest ids against it
+    (set-driver-name.py makes it unique per build)."""
     out = []
     for path in sorted(glob.glob(os.path.join(asset_dir, "protondesk-turnip-*.zip"))):
         stem = os.path.basename(path)[:-4]
-        m = re.match(r"protondesk-turnip-([a-z0-9]+)-(.+)$", stem)
-        if not m:
-            continue
-        variant, ver = m.group(1), m.group(2)
-        label = "Gen8" if variant == "gen8" else variant
-        out.append(("driver", f"ProtonDesk Turnip {label} (Mesa {ver})", stem, os.path.basename(path)))
+        with zipfile.ZipFile(path) as z:
+            name = json.loads(z.read("meta.json"))["name"]
+        if not name.startswith("ProtonDesk Turnip "):
+            raise SystemExit(f"{stem}: meta.json name {name!r} is not versioned; run set-driver-name.py")
+        out.append(("driver", name, stem, os.path.basename(path)))
     return out
 
 
